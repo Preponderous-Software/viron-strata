@@ -10,3 +10,8 @@ web/strata-kit/LICENSE               strata:LICENSE
 # instantiateWasm handoff; move this line with the engine bump.
 web/strata-boot.js                   Preponderous-Software/orrery@8d2c090d3e21c75a3a696f6eb1c016eef2e1ef79:web/strata-boot.js
 web/strata_page.cmake                Preponderous-Software/orrery@8d2c090d3e21c75a3a696f6eb1c016eef2e1ef79:web/strata_page.cmake
+# The vendoring script and its CI check (Strata's web/kit/, strata#139), pinned
+# on their own until a Strata release carries them; a later pin move to such a
+# release re-pins them to strata: when they are unchanged there.
+web/strata-kit/update.sh             Preponderous-Software/strata@75694929d52f063e96753de5bddec32f2835e8be:web/kit/update.sh
+tools/check-strata-web.sh            Preponderous-Software/strata@75694929d52f063e96753de5bddec32f2835e8be:web/kit/check-strata-web.sh
