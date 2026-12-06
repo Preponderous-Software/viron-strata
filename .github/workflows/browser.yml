@@ -21,6 +21,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy to the arcade (the scheduled Strata bump starts this with false)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -182,7 +187,7 @@ jobs:
           cat "$RUNNER_TEMP/arcade-version.txt"
 
       - name: Deploy to arcade
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && vars.ARCADE_ENABLED == 'true')
+        if: (github.event_name == 'workflow_dispatch' && inputs.deploy) || (github.event_name == 'push' && vars.ARCADE_ENABLED == 'true')
         uses: Stephenson-Software/arcade-deploy@v1
         with:
           slug: viron-strata
