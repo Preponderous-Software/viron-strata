@@ -96,7 +96,8 @@ node web/smoke/smoke.cjs https://viron-strata.play.danielstephenson.dev/ out/pub
 
 The page loads behind the Strata web kit's loading shell
 (`web/strata-kit/strata-loader.js`, vendored from Strata at the commit in
-`web/strata-kit/PIN`; `web/strata-kit/update.sh <sha>` re-vendors it). It shows
+`web/strata-kit/PIN`; `web/strata-kit/update.sh [<tag or sha>]` re-vendors it and
+`tools/check-strata-web.sh` checks it, see `web/strata-kit/SOURCES`). It shows
 the preview clip's first frame (from <https://danielstephenson.dev>; there is no /play trailer yet) as a blurred backdrop and real progress with the size ("0.5 of 1.3 MB"). The loader streams
 the `.wasm` and hands its bytes to the engine, so nothing downloads twice. If
 viron-strata can't run (no WebGL 2, the renderer fails, the engine stops, a lost

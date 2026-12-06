@@ -1,0 +1,21 @@
+# Checks that the vendored Strata web files (web/strata-kit/SOURCES) still
+# match their pinned versions. To update them: web/strata-kit/update.sh [<strata ref>].
+name: Strata web files
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Strata web files match their pins
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/check-strata-web.sh
