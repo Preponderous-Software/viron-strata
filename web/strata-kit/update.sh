@@ -3,6 +3,8 @@
 # page glue, ...) at pinned versions, and checks that the committed copies
 # still match those versions. The same script is used, unchanged, in every
 # game that vendors Strata web files; only PIN, SOURCES and patches/ differ.
+# Its home is Strata's web/kit/update.sh (with web/kit/check-strata-web.sh);
+# a game vendors both through its own SOURCES, so --check catches a stale copy.
 #
 #   web/strata-kit/update.sh                 re-fetch every file at its pin
 #   web/strata-kit/update.sh <strata ref>    move the Strata pin, then re-fetch
@@ -25,14 +27,26 @@
 # tools/build-engine.sh. Moving the pin with <strata ref> moves those too
 # (STRATA_VERSION only when <strata ref> is a release tag such as v0.12.1).
 #
+# Moving the pin also re-pins SOURCES lines  Preponderous-Software/strata@<sha>:<path>
+# where it changes nothing: when <sha> is the new pin or in its history and the
+# file has the same bytes at the new pin, the line becomes  strata:<path>  and
+# follows PIN from then on. Every other such line is left as it is. Both are
+# reported on stdout, one line each, for a bump's pull request:
+#   REPINNED <local path> <old source> strata:<path>
+#   KEPT-PIN <local path> <source> changed|not-ancestor|gone
+# (changed: other bytes at the new pin; not-ancestor: <sha> is not in the new
+# pin's history; gone: the new pin has no such file). No vendored file changes
+# because of a re-pin.
+#
 # Exit status: 0 ok, 1 drift (--check), 2 usage or configuration error,
 # 3 a download failed.
-# Needs bash, curl, git, patch and sha256sum. STRATA_WEB_RAW overrides the
-# raw-file base URL (default https://raw.githubusercontent.com) for tests.
+# Needs bash, curl, git, patch and sha256sum. For tests, STRATA_WEB_RAW overrides
+# the raw-file base URL (default https://raw.githubusercontent.com) and
+# STRATA_WEB_GIT the Strata git URL (default https://github.com/Preponderous-Software/strata).
 set -euo pipefail
 
 usage() {
-  sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,45p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 die() { echo "update.sh: $1" >&2; exit "${2:-2}"; }
@@ -41,7 +55,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 raw="${STRATA_WEB_RAW:-https://raw.githubusercontent.com}"
 strata_repo="Preponderous-Software/strata"
-strata_git="https://github.com/$strata_repo"
+strata_git="${STRATA_WEB_GIT:-https://github.com/$strata_repo}"
 
 mode=fetch
 newref=""
@@ -147,6 +161,70 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/tree"
 
+# ---- re-pinning Strata files pinned on their own (only when moving the pin) --
+# See the header. A line is re-pinned only when the bytes it fetches stay the
+# same, so the vendored files (and SHA256SUMS) come out as they would without it.
+strata_history=""
+in_strata_history() {   # <sha>: is it the pin or an ancestor of it?
+  [ "$1" = "$pin" ] && return 0
+  if [ -z "$strata_history" ]; then
+    strata_history="$work/strata.git"
+    # Commits only (no trees or files): enough to walk the history.
+    if ! { git clone -q --bare --filter=tree:0 "$strata_git" "$strata_history" 2>/dev/null \
+           && git -C "$strata_history" fetch -q origin "$pin" 2>/dev/null; }; then
+      die "could not fetch Strata's history from $strata_git" 3
+    fi
+  fi
+  git -C "$strata_history" merge-base --is-ancestor "$1" "$pin" 2>/dev/null
+}
+
+fetch_or_gone() {   # <url> <out>: 0 fetched, 1 no such file; dies on other failures
+  local rc=0
+  curl -fsSL --retry 3 -o "$2" "$1" 2>/dev/null || rc=$?
+  case "$rc" in
+    0) return 0 ;;
+    22|37) return 1 ;;   # HTTP 404 (or a missing file:// file, in tests)
+    *) die "could not download $1" 3 ;;
+  esac
+}
+
+repin_sources() {
+  local line lpath source rest sha path changed=0
+  : > "$work/SOURCES.new"
+  while IFS= read -r line; do
+    read -r lpath source _ <<<"$line" || true
+    case "$lpath" in ''|'#'*) printf '%s\n' "$line" >> "$work/SOURCES.new"; continue ;; esac
+    case "${source:-}" in
+      "$strata_repo"@*:*) ;;
+      *) printf '%s\n' "$line" >> "$work/SOURCES.new"; continue ;;
+    esac
+    rest="${source#*@}"; sha="${rest%%:*}"; path="${rest#*:}"
+    if ! is_sha "$sha"; then   # the main loop below reports it
+      printf '%s\n' "$line" >> "$work/SOURCES.new"; continue
+    fi
+    if ! in_strata_history "$sha"; then
+      echo "KEPT-PIN $lpath $source not-ancestor"
+    elif ! fetch_or_gone "$raw/$strata_repo/$pin/$path" "$work/repin-new"; then
+      echo "KEPT-PIN $lpath $source gone"
+    else
+      fetch_or_gone "$raw/$strata_repo/$sha/$path" "$work/repin-old" \
+        || die "could not download $strata_repo@$sha:$path" 3
+      if cmp -s "$work/repin-old" "$work/repin-new"; then
+        line="${line/"$source"/strata:$path}"
+        changed=1
+        echo "REPINNED $lpath $source strata:$path"
+      else
+        echo "KEPT-PIN $lpath $source changed"
+      fi
+    fi
+    printf '%s\n' "$line" >> "$work/SOURCES.new"
+  done < "$here/SOURCES"
+  # A last line with no newline is kept as it was (the loop below skips it too).
+  [ -z "$line" ] || printf '%s' "$line" >> "$work/SOURCES.new"
+  [ "$changed" = 0 ] || cat "$work/SOURCES.new" > "$here/SOURCES"
+}
+[ -z "$newref" ] || repin_sources
+
 paths=()
 while read -r local source extra; do
   case "$local" in ''|'#'*) continue ;; esac
@@ -200,9 +278,18 @@ if [ "$mode" = check ]; then
 fi
 
 # ---- fetch -------------------------------------------------------------------
+# A changed file is replaced by a rename, not rewritten in place: this script
+# and tools/check-strata-web.sh are vendored too, and bash reads a running
+# script as it goes. The replaced file keeps its mode.
 for f in "${paths[@]}"; do
   mkdir -p "$root/$(dirname "$f")"
-  cp "$work/tree/$f" "$root/$f"
+  if [ ! -e "$root/$f" ]; then
+    cp "$work/tree/$f" "$root/$f"
+  elif ! cmp -s "$work/tree/$f" "$root/$f"; then
+    cp "$work/tree/$f" "$root/$f.update-sh-new"
+    chmod --reference="$root/$f" "$root/$f.update-sh-new"
+    mv -f "$root/$f.update-sh-new" "$root/$f"
+  fi
 done
 cp "$work/SHA256SUMS" "$here/SHA256SUMS"
 tag="$(tag_of "$pin")"
