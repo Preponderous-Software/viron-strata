@@ -1,0 +1,23 @@
+# Weekly: moves the Strata pin to the latest Strata release and opens a pull request
+# (Mondays 09:23 UTC = 02:23 MST). The job lives in Preponderous-Software/game-workflows
+# (strata-bump.yml). Nothing merges by itself unless main requires status checks.
+name: Strata bump
+
+on:
+  schedule:
+    - cron: "23 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  bump:
+    uses: Preponderous-Software/game-workflows/.github/workflows/strata-bump.yml@v1
+    with:
+      ref-files: strata.ref
+      ci-workflows: ci.yml browser.yml strata-web.yml
+    secrets:
+      BUMP_TOKEN: ${{ secrets.BUMP_TOKEN }}
