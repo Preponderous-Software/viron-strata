@@ -1,0 +1,12 @@
+# Where each vendored Strata web file comes from; web/strata-kit/update.sh
+# fetches them, tools/check-strata-web.sh checks them.
+# <path from repo root>              <source: strata:<path> at PIN, or <owner>/<repo>@<sha>:<path>>
+web/strata-kit/strata-loader.js      strata:web/kit/strata-loader.js
+web/strata-kit/LICENSE               strata:LICENSE
+# Page glue for a classic Emscripten build, first written in orrery (orrery#36).
+# This is that first variant, which hands the loader's bytes over as wasmBinary
+# (Strata v0.7-v0.9). Strata v0.10.0+ needs the orrery#58 variant
+# (orrery@88d90ec65bd16bac63dbd23034d9b9267afca704), which also takes the
+# instantiateWasm handoff; move this line with the engine bump.
+web/strata-boot.js                   Preponderous-Software/orrery@8d2c090d3e21c75a3a696f6eb1c016eef2e1ef79:web/strata-boot.js
+web/strata_page.cmake                Preponderous-Software/orrery@8d2c090d3e21c75a3a696f6eb1c016eef2e1ef79:web/strata_page.cmake
