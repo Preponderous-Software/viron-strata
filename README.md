@@ -25,7 +25,7 @@ It implements RFC 0030 in [Preponderous-Software/rfcs](https://github.com/Prepon
 
 ## Build
 
-CMake 3.24+, a C++17 compiler, libcurl (`libcurl4-openssl-dev`), and the X11/EGL development packages Strata's SDL3 build needs on Linux (see `.github/workflows/ci.yml`). Strata `v0.6.0` (pinned in `strata.ref`) and nlohmann/json 3.11.3 (pinned by SHA-256) are fetched at configure time.
+CMake 3.24+, a C++17 compiler, libcurl (`libcurl4-openssl-dev`), and the X11/EGL development packages Strata's SDL3 build needs on Linux (see `.github/workflows/ci.yml`). Strata `v0.14.0` (pinned in `strata.ref`) and nlohmann/json 3.11.3 (pinned by SHA-256) are fetched at configure time.
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
