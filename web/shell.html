@@ -254,7 +254,26 @@
     return { url, env, token, period, auto: f.has('viron') && !!env, demo: f.has('demo') || q.has('demo') };
   }
 
+  // Arcade milestones: the real uses of the viewer, each announced once a page
+  // load. Nothing outside the arcade listens. (test/milestones.cjs runs this block.)
+  // BEGIN milestones
+  const announced = new Set();
+  function reached(id) {
+    try {
+      if (announced.has(id)) return;
+      announced.add(id);
+      window.dispatchEvent(new CustomEvent('arcade:reached', { detail: id }));
+    } catch (e) {}
+  }
+  function milestones(s, from) {
+    if (s.pick) reached('picked-cell');
+    // 'live' is the visitor's own Viron, not the public world the page opens on.
+    if (from === 'live' && s.mode === 'live' && s.state === 'live' && s.poll > 0) reached('watched-own-viron');
+  }
+  // END milestones
+
   function show(s) {
+    milestones(s, source);
     stateEl.className = s.mode === 'none' ? '' : s.state === 'live' ? (s.mode === 'demo' ? 'demo' : 'live')
       : (s.state === 'stale' || s.state === 'Viron busy') ? 'warn' : s.state === 'connecting' ? '' : 'bad';
     const what = s.mode === 'demo' ? 'Demo (recorded run)'
@@ -305,7 +324,12 @@
   };
 
   document.getElementById('publicBtn').addEventListener('click', () => { dialog.classList.remove('open'); startPublic(false); });
-  document.getElementById('demoBtn').addEventListener('click', () => { dialog.classList.remove('open'); say(''); startDemo(); });
+  document.getElementById('demoBtn').addEventListener('click', () => {
+    dialog.classList.remove('open');
+    say('');
+    startDemo();
+    if (source === 'demo') reached('chose-demo');
+  });
   document.getElementById('connectBtn').addEventListener('click', () => {
     err.textContent = '';
     dialog.classList.add('open');
