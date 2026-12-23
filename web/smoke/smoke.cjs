@@ -265,8 +265,13 @@ function colourCount(png) {
       const x = box.x + cx, y = box.y + cy;
       if (phone) await page.touchscreen.tap(x, y);
       else await page.mouse.click(x, y);
-      await page.waitForTimeout(500);
-      const got = key((await status()).pick);
+      // The view handles the pointer on its next frame, and a slow runner draws
+      // few: wait for a pick, then judge it. None in 10 s is still a failure.
+      let got = '(nothing)';
+      for (let waited = 0; waited < 10000 && got === '(nothing)'; waited += 100) {
+        await page.waitForTimeout(100);
+        got = key((await status()).pick);
+      }
       console.log(`pointer at DPR ${devicePixelRatio}: (${cx}, ${cy}) direct ${want}, ${phone ? 'tap' : 'click'} ${got}`);
       if (got !== want) await fail(`a ${phone ? 'tap' : 'click'} at (${cx}, ${cy}) picked ${got}, but that point is cell ${want} (DPR ${devicePixelRatio})`);
       probed++;
@@ -277,7 +282,9 @@ function colourCount(png) {
   // The picked cell is listed (on a phone, in the sheet under the canvas).
   const picked = await status();
   if (!picked.pick) await fail('nothing is picked after the pointer checks');
-  if (phone && !(await page.locator('#sheet').isVisible())) await fail('on a phone the picked cell should be listed under the canvas');
+  // The page lists it on its next look at the view, four times a second.
+  const listed = !phone || await page.locator('#sheet').waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false);
+  if (!listed) await fail('on a phone the picked cell should be listed under the canvas');
 
   // The loading shell finished; and without WebGL 2 it shows the trailer (or
   // its still) and says why, and the engine never downloads.

@@ -148,6 +148,11 @@ if(VIRON_STRATA_BUILD_TESTS)
     viron_strata_warnings(viron_strata_tests)
     add_test(NAME viron_strata_unit COMMAND viron_strata_tests "[unit]")
     add_test(NAME viron_strata_conformance COMMAND viron_strata_tests "[conformance]")
+    # The browser page's arcade milestones (web/shell.html), run under Node.
+    find_program(VIRON_STRATA_NODE NAMES node nodejs)
+    if(VIRON_STRATA_NODE)
+        add_test(NAME viron_strata_milestones COMMAND "${VIRON_STRATA_NODE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/milestones.cjs")
+    endif()
     if(VIRON_STRATA_RENDER_TESTS)
         target_sources(viron_strata_tests PRIVATE test/test_render.cpp)
         target_compile_definitions(viron_strata_tests PRIVATE

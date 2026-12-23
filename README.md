@@ -60,6 +60,8 @@ build/viron-strata --environment 4 --headless --duration 2 --verify
 
 The same client builds for the browser with Emscripten and Strata's WebGL 2 backend (`app/web_main.cpp`, `web/shell.html`). The page is published on arcade at **https://viron-strata.play.danielstephenson.dev**.
 
+The page announces `picked-cell`, `chose-demo` and `watched-own-viron` as `arcade:reached` events, each once a page load (`test/milestones.cjs`); only arcade listens. Nothing about your Viron is in them.
+
 ![The page on the public world: two 10x10 grids, 15 entities, "live, updated 0.2 s ago"](docs/media/web-public.png)
 
 *The page as a visitor opens it: live on the public world while its driver moves the entities. Captured by `web/smoke/smoke.cjs --public` in headless Chromium.*
