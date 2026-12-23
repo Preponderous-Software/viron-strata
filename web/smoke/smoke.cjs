@@ -282,7 +282,9 @@ function colourCount(png) {
   // The picked cell is listed (on a phone, in the sheet under the canvas).
   const picked = await status();
   if (!picked.pick) await fail('nothing is picked after the pointer checks');
-  if (phone && !(await page.locator('#sheet').isVisible())) await fail('on a phone the picked cell should be listed under the canvas');
+  // The page lists it on its next look at the view, four times a second.
+  const listed = !phone || await page.locator('#sheet').waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false);
+  if (!listed) await fail('on a phone the picked cell should be listed under the canvas');
 
   // The loading shell finished; and without WebGL 2 it shows the trailer (or
   // its still) and says why, and the engine never downloads.
