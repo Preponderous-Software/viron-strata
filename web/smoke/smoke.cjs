@@ -265,8 +265,13 @@ function colourCount(png) {
       const x = box.x + cx, y = box.y + cy;
       if (phone) await page.touchscreen.tap(x, y);
       else await page.mouse.click(x, y);
-      await page.waitForTimeout(500);
-      const got = key((await status()).pick);
+      // The view handles the pointer on its next frame, and a slow runner draws
+      // few: wait for a pick, then judge it. None in 10 s is still a failure.
+      let got = '(nothing)';
+      for (let waited = 0; waited < 10000 && got === '(nothing)'; waited += 100) {
+        await page.waitForTimeout(100);
+        got = key((await status()).pick);
+      }
       console.log(`pointer at DPR ${devicePixelRatio}: (${cx}, ${cy}) direct ${want}, ${phone ? 'tap' : 'click'} ${got}`);
       if (got !== want) await fail(`a ${phone ? 'tap' : 'click'} at (${cx}, ${cy}) picked ${got}, but that point is cell ${want} (DPR ${devicePixelRatio})`);
       probed++;
